@@ -317,7 +317,9 @@ class TrackerViewModel: ObservableObject {
         }
     }
 
-    // Regular season: last week of March through first week of October.
+    // Regular season: mid-March through first week of October.
+    // Floor is March 15 to include international Opening Series games
+    // (Seoul, Tokyo) that can start March 18–20 or earlier.
     // Parse date string directly to avoid DateFormatter allocation on every call.
     private func isRegularSeason(_ dateStr: String) -> Bool {
         // Expected format: "yyyy-MM-dd" — parse month and day from fixed positions.
@@ -326,7 +328,7 @@ class TrackerViewModel: ObservableObject {
               let month = Int(parts[1]),
               let day   = Int(parts[2]) else { return false }
         if month >= 4 && month <= 9 { return true }
-        if month == 3 && day >= 25  { return true }
+        if month == 3 && day >= 15  { return true }
         if month == 10 && day <= 7  { return true }
         return false
     }
