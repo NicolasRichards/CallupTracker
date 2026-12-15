@@ -20,7 +20,11 @@ struct MLBAPIClient: Sendable {
     private let baseURL = "https://statsapi.mlb.com/api/v1"
     private let session: URLSession
 
-    init(session: URLSession = .shared) {
+    init(session: URLSession = {
+        let config = URLSessionConfiguration.default
+        config.timeoutIntervalForRequest = 15
+        return URLSession(configuration: config)
+    }()) {
         self.session = session
     }
 
