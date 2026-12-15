@@ -80,7 +80,7 @@ struct MLBAPIClient: Sendable {
 
     private func fetchStats(playerID: Int, group: String, season: Int? = nil,
                             from: String? = nil, through: String? = nil) async throws -> StatLine? {
-        var urlString = "\(baseURL)/people/\(playerID)/stats?group=\(group)&sportId=1"
+        var urlString = "\(baseURL)/people/\(playerID)/stats?group=\(group)&sportId=1&gameType=R"
         if let through, let from {
             urlString += "&stats=byDateRange&startDate=\(from)&endDate=\(through)"
         } else if let season {

@@ -231,8 +231,27 @@ class TrackerViewModel: ObservableObject {
 
         // Use Baseball Reference as the arbiter of rookie eligibility
         let brefLookup = await BaseballReferenceClient.shared.fetchRookieStatus(forMLBID: playerID)
-        if let retryAfterSeconds = brefLookup.retryAfterSeconds {
-            self.brefRateLimitUntil = Date().addingTimeInterval(TimeInterval(retryAfterSeconds))
+        // 403 / 503 / CAPTCHA returns retryAfterSeconds: nil; apply a default cooldown so
+        // the yellow banner still appears even without an explicit Retry-After header.
+        if brefLookup.status == .rateLimited {
+            let seconds = brefLookup.retryAfterSeconds ?? 60
+            self.brefRateLimitUntil = Date().addingTimeInterval(TimeInterval(seconds))
+        }
+
+        // B-Ref reflects the player's current status, not their status on a past date.
+        // For historical views, if B-Ref now says exceeded limits but the career stats
+        // through that date are still under the heuristic thresholds, the player was a
+        // true rookie then — override to eligible.
+        let resolvedBRefStatus: BaseballReferenceClient.RookieStatus
+        if dateStr != CallupDates.today() && brefLookup.status == .exceededRookieLimits {
+            let heuristicOK = CallupRules.passesRookieLimits(
+                isPitcher: isPitcher,
+                careerInningsPitched: displayPitching?.inningsPitched,
+                careerAtBats: displayHitting?.atBats
+            )
+            resolvedBRefStatus = heuristicOK ? .rookieEligible : .exceededRookieLimits
+        } else {
+            resolvedBRefStatus = brefLookup.status
         }
 
         return PlayerCard(
@@ -249,7 +268,7 @@ class TrackerViewModel: ObservableObject {
             pitchingStats: displayPitching,
             callupHistory: callupHistory,
             isFirstCallupThisSeason: isFirstCallupThisSeason,
-            brefRookieStatus: brefLookup.status
+            brefRookieStatus: resolvedBRefStatus
         )
     }
 
