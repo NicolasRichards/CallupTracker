@@ -236,7 +236,7 @@ struct ContentView: View {
     // MARK: - Nav Bar
 
     private var dateNavBar: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: horizontalSizeClass == .compact ? 6 : 8) {
             Button(action: viewModel.goToPreviousDay) {
                 Image(systemName: "chevron.left")
             }
@@ -263,7 +263,7 @@ struct ContentView: View {
             .buttonStyle(.bordered)
             .disabled(viewModel.isAtToday)
 
-            Spacer()
+            Spacer(minLength: 0)
 
             // Team filter
             Menu {
@@ -294,6 +294,7 @@ struct ContentView: View {
                     if let team = viewModel.selectedTeam {
                         Text(team.abbreviation)
                             .font(.caption.bold())
+                            .fixedSize()
                     }
                 }
                 .foregroundStyle(viewModel.selectedTeamID != nil ? Color.accentColor : Color.secondary)
@@ -301,14 +302,9 @@ struct ContentView: View {
             .buttonStyle(.bordered)
 
             if case .loaded = viewModel.loadingState {
-                let count = viewModel.filteredCards.count
-                Text("\(count) call-up\(count == 1 ? "" : "s")")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    // The info button leaves this little room on a compact
-                    // iPhone; without this the label wraps one word per line.
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
+                countLabel
+                    // Offered all the room the date and buttons don't need
+                    .layoutPriority(0.5)
             }
 
             Button { showingAbout = true } label: {
@@ -320,5 +316,24 @@ struct ContentView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
+        // Any larger and the bar is wider than the screen, which pushes the
+        // back arrow and info button off its edges.
+        .dynamicTypeSize(...(horizontalSizeClass == .compact ? DynamicTypeSize.xxLarge : .accessibility1))
+    }
+
+    /// The number of call-ups, as large as fits on one line beside the date
+    /// and buttons, or left out if even the smallest doesn't. At a fixed size
+    /// it pushed the bar's ends to the edges of narrower iPhones.
+    private var countLabel: some View {
+        let count = viewModel.filteredCards.count
+        let label = Text("\(count) call-up\(count == 1 ? "" : "s")")
+        return ViewThatFits(in: .horizontal) {
+            label.font(.subheadline)
+            label.font(.footnote)
+            label.font(.caption)
+            label.font(.caption2)
+            Color.clear.frame(width: 0, height: 0)
+        }
+        .foregroundStyle(.secondary)
     }
 }
